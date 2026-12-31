@@ -4,34 +4,36 @@ import '../theme/app_spacing.dart';
 
 enum _TaskPriority { low, medium, high }
 
+enum _TaskStatus { pending, inProgress, completed }
+
 class _CareTask {
   const _CareTask({
     required this.title,
     required this.description,
     required this.date,
     required this.priority,
-    required this.isCompleted,
+    required this.status,
   });
 
   final String title;
   final String description;
   final DateTime date;
   final _TaskPriority priority;
-  final bool isCompleted;
+  final _TaskStatus status;
 
-  _CareTask copyWith({bool? isCompleted}) {
+  _CareTask copyWith({_TaskStatus? status}) {
     return _CareTask(
       title: title,
       description: description,
       date: date,
       priority: priority,
-      isCompleted: isCompleted ?? this.isCompleted,
+      status: status ?? this.status,
     );
   }
 }
 
-/// Caregiving task management screen where users can view, toggle, and add
-/// tasks with title, description, date, priority, and completion status.
+/// Caregiving task management screen with Pending, In Progress, and Completed
+/// status tracking and filter chips.
 class TasksScreen extends StatefulWidget {
   const TasksScreen({super.key});
 
@@ -40,27 +42,29 @@ class TasksScreen extends StatefulWidget {
 }
 
 class _TasksScreenState extends State<TasksScreen> {
+  _TaskStatus? _selectedFilter;
+
   final List<_CareTask> _tasks = [
     _CareTask(
       title: 'Morning medication',
       description: 'Give prescribed tablets with breakfast and a glass of water.',
       date: DateTime(2026, 12, 31),
       priority: _TaskPriority.high,
-      isCompleted: true,
+      status: _TaskStatus.completed,
     ),
     _CareTask(
       title: 'Afternoon walk & mobility',
       description: 'Gentle 20-minute walk around the garden path.',
       date: DateTime(2026, 12, 31),
       priority: _TaskPriority.medium,
-      isCompleted: false,
+      status: _TaskStatus.inProgress,
     ),
     _CareTask(
       title: 'Refill weekly pill organizer',
       description: 'Check pharmacy stock for next week before Friday.',
       date: DateTime(2027, 1, 2),
       priority: _TaskPriority.low,
-      isCompleted: false,
+      status: _TaskStatus.pending,
     ),
   ];
 
@@ -72,9 +76,17 @@ class _TasksScreenState extends State<TasksScreen> {
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
-  void _toggleTask(int index, bool? value) {
+  String _statusLabel(_TaskStatus status) => switch (status) {
+        _TaskStatus.pending => 'Pending',
+        _TaskStatus.inProgress => 'In Progress',
+        _TaskStatus.completed => 'Completed',
+      };
+
+  void _updateStatus(_CareTask task, _TaskStatus newStatus) {
+    final index = _tasks.indexOf(task);
+    if (index == -1) return;
     setState(() {
-      _tasks[index] = _tasks[index].copyWith(isCompleted: value ?? false);
+      _tasks[index] = task.copyWith(status: newStatus);
     });
   }
 
@@ -85,7 +97,7 @@ class _TasksScreenState extends State<TasksScreen> {
     final dateController = TextEditingController();
     DateTime? selectedDate;
     var selectedPriority = _TaskPriority.medium;
-    var isCompleted = false;
+    var selectedStatus = _TaskStatus.pending;
 
     final newTask = await showModalBottomSheet<_CareTask>(
       context: context,
@@ -193,15 +205,28 @@ class _TasksScreenState extends State<TasksScreen> {
                           }
                         },
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Mark as completed'),
-                        value: isCompleted,
-                        onChanged: (value) =>
-                            setModalState(() => isCompleted = value),
-                      ),
                       const SizedBox(height: AppSpacing.sm),
+                      DropdownButtonFormField<_TaskStatus>(
+                        initialValue: selectedStatus,
+                        decoration: const InputDecoration(
+                          labelText: 'Status',
+                          prefixIcon: Icon(Icons.track_changes_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          for (final status in _TaskStatus.values)
+                            DropdownMenuItem(
+                              value: status,
+                              child: Text(_statusLabel(status)),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setModalState(() => selectedStatus = value);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
@@ -215,7 +240,7 @@ class _TasksScreenState extends State<TasksScreen> {
                                 description: descController.text.trim(),
                                 date: selectedDate!,
                                 priority: selectedPriority,
-                                isCompleted: isCompleted,
+                                status: selectedStatus,
                               ),
                             );
                           },
@@ -248,7 +273,17 @@ class _TasksScreenState extends State<TasksScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final completedCount = _tasks.where((t) => t.isCompleted).length;
+
+    final pendingCount =
+        _tasks.where((t) => t.status == _TaskStatus.pending).length;
+    final inProgressCount =
+        _tasks.where((t) => t.status == _TaskStatus.inProgress).length;
+    final completedCount =
+        _tasks.where((t) => t.status == _TaskStatus.completed).length;
+
+    final filteredTasks = _selectedFilter == null
+        ? _tasks
+        : _tasks.where((t) => t.status == _selectedFilter).toList();
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
@@ -286,15 +321,55 @@ class _TasksScreenState extends State<TasksScreen> {
                 ],
               ),
             ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: Row(
+                children: [
+                  FilterChip(
+                    label: Text('All (${_tasks.length})'),
+                    selected: _selectedFilter == null,
+                    onSelected: (_) => setState(() => _selectedFilter = null),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  FilterChip(
+                    label: Text('Pending ($pendingCount)'),
+                    selected: _selectedFilter == _TaskStatus.pending,
+                    onSelected: (_) =>
+                        setState(() => _selectedFilter = _TaskStatus.pending),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  FilterChip(
+                    label: Text('In Progress ($inProgressCount)'),
+                    selected: _selectedFilter == _TaskStatus.inProgress,
+                    onSelected: (_) => setState(
+                        () => _selectedFilter = _TaskStatus.inProgress),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  FilterChip(
+                    label: Text('Completed ($completedCount)'),
+                    selected: _selectedFilter == _TaskStatus.completed,
+                    onSelected: (_) =>
+                        setState(() => _selectedFilter = _TaskStatus.completed),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
             Expanded(
-              child: _tasks.isEmpty
+              child: filteredTasks.isEmpty
                   ? Center(
-                      child: Text(
-                        'No caregiving tasks yet. Tap Add Task to create one.',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                      child: Padding(
+                        padding: AppSpacing.screenPadding,
+                        child: Text(
+                          _selectedFilter == null
+                              ? 'No caregiving tasks yet. Tap Add Task to create one.'
+                              : 'No ${_statusLabel(_selectedFilter!).toLowerCase()} tasks.',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
                       ),
                     )
                   : ListView.separated(
@@ -304,12 +379,15 @@ class _TasksScreenState extends State<TasksScreen> {
                         AppSpacing.md,
                         88,
                       ),
-                      itemCount: _tasks.length,
+                      itemCount: filteredTasks.length,
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: AppSpacing.sm),
                       itemBuilder: (context, index) {
-                        final task = _tasks[index];
-                        final (label, bg, fg) = switch (task.priority) {
+                        final task = filteredTasks[index];
+                        final isDone = task.status == _TaskStatus.completed;
+
+                        final (priorityLabel, priorityBg, priorityFg) =
+                            switch (task.priority) {
                           _TaskPriority.high => (
                               'High',
                               colorScheme.errorContainer,
@@ -327,27 +405,62 @@ class _TasksScreenState extends State<TasksScreen> {
                             ),
                         };
 
+                        final statusIcon = switch (task.status) {
+                          _TaskStatus.pending => Icons.schedule_outlined,
+                          _TaskStatus.inProgress => Icons.timelapse_outlined,
+                          _TaskStatus.completed => Icons.check_circle_outline,
+                        };
+
                         return Card(
-                          child: CheckboxListTile(
-                            shape: AppSpacing.cardShape,
-                            value: task.isCompleted,
-                            onChanged: (value) => _toggleTask(index, value),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            title: Text(
-                              task.title,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                decoration: task.isCompleted
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                                color: task.isCompleted
-                                    ? colorScheme.onSurfaceVariant
-                                    : null,
-                              ),
-                            ),
-                            subtitle: Column(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      statusIcon,
+                                      size: 20,
+                                      color: isDone
+                                          ? colorScheme.primary
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Expanded(
+                                      child: Text(
+                                        task.title,
+                                        style:
+                                            theme.textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          decoration: isDone
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                          color: isDone
+                                              ? colorScheme.onSurfaceVariant
+                                              : null,
+                                        ),
+                                      ),
+                                    ),
+                                    PopupMenuButton<_TaskStatus>(
+                                      tooltip: 'Change status',
+                                      initialValue: task.status,
+                                      onSelected: (status) =>
+                                          _updateStatus(task, status),
+                                      itemBuilder: (_) => [
+                                        for (final status in _TaskStatus.values)
+                                          PopupMenuItem(
+                                            value: status,
+                                            child: Text(_statusLabel(status)),
+                                          ),
+                                      ],
+                                      child: Chip(
+                                        visualDensity: VisualDensity.compact,
+                                        label: Text(_statusLabel(task.status)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                                 if (task.description.isNotEmpty) ...[
                                   const SizedBox(height: AppSpacing.xs),
                                   Text(
@@ -357,7 +470,7 @@ class _TasksScreenState extends State<TasksScreen> {
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: AppSpacing.xs),
+                                const SizedBox(height: AppSpacing.sm),
                                 Row(
                                   children: [
                                     Icon(
@@ -379,14 +492,14 @@ class _TasksScreenState extends State<TasksScreen> {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: bg,
+                                        color: priorityBg,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Text(
-                                        label,
+                                        priorityLabel,
                                         style:
                                             theme.textTheme.labelSmall?.copyWith(
-                                          color: fg,
+                                          color: priorityFg,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
