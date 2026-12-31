@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
+import 'burnout_self_check_screen.dart';
 
 /// Main dashboard showing a personalized greeting, today's caregiving
 /// activities, upcoming respite sessions, quick relaxation access, and
@@ -70,53 +71,73 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Card(
               color: colorScheme.primaryContainer.withValues(alpha: 0.45),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.favorite_outline,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(
-                          'Feeling steady today',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
+              child: InkWell(
+                borderRadius: AppSpacing.cardRadius,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const BurnoutSelfCheckScreen(),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    const Row(
-                      children: [
-                        Expanded(
-                          child: _WellbeingMetric(
-                            label: 'Mood',
-                            value: 'Calm',
-                            icon: Icons.sentiment_satisfied_outlined,
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.favorite_outline,
+                            color: colorScheme.primary,
                           ),
-                        ),
-                        Expanded(
-                          child: _WellbeingMetric(
-                            label: 'Breaks',
-                            value: '2 / 3',
-                            icon: Icons.local_cafe_outlined,
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'Feeling steady today',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: _WellbeingMetric(
-                            label: 'Sleep',
-                            value: '7.5 hrs',
-                            icon: Icons.bedtime_outlined,
+                          Text(
+                            'Self-check',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const Icon(Icons.chevron_right, size: 18),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      const Row(
+                        children: [
+                          Expanded(
+                            child: _WellbeingMetric(
+                              label: 'Mood',
+                              value: 'Calm',
+                              icon: Icons.sentiment_satisfied_outlined,
+                            ),
+                          ),
+                          Expanded(
+                            child: _WellbeingMetric(
+                              label: 'Breaks',
+                              value: '2 / 3',
+                              icon: Icons.local_cafe_outlined,
+                            ),
+                          ),
+                          Expanded(
+                            child: _WellbeingMetric(
+                              label: 'Sleep',
+                              value: '7.5 hrs',
+                              icon: Icons.bedtime_outlined,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
