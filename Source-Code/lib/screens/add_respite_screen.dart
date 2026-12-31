@@ -17,10 +17,12 @@ class NewRespiteSchedule {
   final String? notes;
 }
 
-/// Form screen for scheduling a new respite break with date picker,
+/// Form screen for scheduling or editing a respite break with date picker,
 /// start time picker, break type selector, and optional notes.
 class AddRespiteScreen extends StatefulWidget {
-  const AddRespiteScreen({super.key});
+  const AddRespiteScreen({super.key, this.initialSchedule});
+
+  final NewRespiteSchedule? initialSchedule;
 
   @override
   State<AddRespiteScreen> createState() => _AddRespiteScreenState();
@@ -43,6 +45,31 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   String? _selectedBreakType;
+
+  bool get _isEditing => widget.initialSchedule != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialSchedule;
+    if (initial != null) {
+      _selectedDate = initial.date;
+      _dateController.text = _formatDate(initial.date);
+      _selectedTime = initial.startTime;
+      _selectedBreakType = _breakTypes.contains(initial.breakType)
+          ? initial.breakType
+          : _breakTypes.first;
+      _notesController.text = initial.notes ?? '';
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_selectedTime != null && _timeController.text.isEmpty) {
+      _timeController.text = _selectedTime!.format(context);
+    }
+  }
 
   @override
   void dispose() {
@@ -105,7 +132,7 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Respite Schedule'),
+        title: Text(_isEditing ? 'Edit Respite Schedule' : 'Add Respite Schedule'),
       ),
       body: SafeArea(
         child: Form(
@@ -175,9 +202,9 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
               ElevatedButton.icon(
                 onPressed: _save,
                 icon: const Icon(Icons.check),
-                label: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Text('Save Schedule'),
+                label: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Text(_isEditing ? 'Save Changes' : 'Save Schedule'),
                 ),
               ),
             ],
