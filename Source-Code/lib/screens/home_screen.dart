@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
 import 'burnout_self_check_screen.dart';
+import 'relaxation_library_screen.dart';
 
 /// Main dashboard showing a personalized greeting, today's caregiving
 /// activities, upcoming respite sessions, quick relaxation access, and
@@ -158,7 +159,11 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.air_rounded,
                     label: 'Breathing',
                     subtitle: '3 min',
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RelaxationLibraryScreen(),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -167,7 +172,11 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.self_improvement_outlined,
                     label: 'Meditation',
                     subtitle: '5 min',
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RelaxationLibraryScreen(),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -176,7 +185,11 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.accessibility_new_outlined,
                     label: 'Stretch',
                     subtitle: '4 min',
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RelaxationLibraryScreen(),
+                      ),
+                    ),
                   ),
                 ),
               ],
