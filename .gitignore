@@ -1,1 +1,13 @@
 .DS_Store
+
+# Keylogger session logs stay local; the folder itself is kept with .gitkeep.
+*.log
+setup/keylogger/Windows/logs/*
+!setup/keylogger/Windows/logs/.gitkeep
+
+# Machine-specific Android SDK path.
+Source-Code/android/local.properties
+
+# Release artifacts are built and reported, not committed.
+apk/*.apk
+apk/*.aab
