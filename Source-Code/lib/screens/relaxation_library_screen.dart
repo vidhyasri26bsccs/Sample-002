@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
 import 'guided_breathing_screen.dart';
+import 'relaxation_timer_screen.dart';
 
 class _RelaxationActivity {
   const _RelaxationActivity({
@@ -99,6 +100,15 @@ class RelaxationLibraryScreen extends StatelessWidget {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => const GuidedBreathingScreen(),
+        ),
+      );
+      return;
+    }
+
+    if (activity.title == 'Short Relaxation Break') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const RelaxationTimerScreen(),
         ),
       );
       return;
