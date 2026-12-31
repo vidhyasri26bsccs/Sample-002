@@ -7,5 +7,11 @@
       "description": "Commit staged files with the progression CHANGELOG workflow and push to origin",
       "template": "{file:setup/COMMIT_COMMAND.md}"
     }
+  },
+  "agent": {
+    "commit-progression-changelog-builder": {
+      "description": "Builds progression CHANGELOG entries with keylogger reports for each commit and pushes to origin",
+      "prompt": "{file:.agents/skills/commit-progression-changelog-builder/SKILL.md}"
+    }
   }
 }
