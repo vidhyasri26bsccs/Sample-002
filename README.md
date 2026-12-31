@@ -78,8 +78,7 @@ greatest/
 │   └── pubspec.yaml
 ├── apk/                      # Release APK / AAB output (not committed)
 ├── assets/
-│   ├── screenshots/          # Screenshots embedded in this README
-│   └── icon.png              # Launcher icon source
+│   └── screenshots/          # Screenshots embedded in this README
 ├── setup/                    # Commit agent instructions, keylogger and template notes
 ├── .agents/                  # commit-progression-changelog-builder skill
 ├── CHANGELOG.md              # Commit-by-commit progression history
@@ -172,6 +171,12 @@ The test suite covers scoring and formatting rules, store persistence and rehydr
 - **AAB:** `apk/caregivercare-1.0.0.aab`
 - **Signing:** release builds currently use the debug signing configuration; configure a production keystore before publishing to a store.
 - **Changelog:** see the top of [CHANGELOG.md](CHANGELOG.md) for the latest commit progression.
+
+---
+
+## Launcher Icon
+
+The app uses Flutter's default launcher icon. To brand it, add a square PNG at `assets/icon.png` (1024×1024 recommended), then run `dart run flutter_launcher_icons` inside `Source-Code/` and rebuild.
 
 ---
 
