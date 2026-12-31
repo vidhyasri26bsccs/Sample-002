@@ -59,6 +59,18 @@ class RespiteScreen extends StatefulWidget {
 }
 
 class _RespiteScreenState extends State<RespiteScreen> {
+  static const List<String> _leadTimeOptions = [
+    '15 min before',
+    '30 min before',
+    '1 hour before',
+    '1 day before',
+  ];
+
+  bool _remindersEnabled = true;
+  String _reminderLeadTime = '30 min before';
+  bool _soundEnabled = true;
+  bool _vibrationEnabled = true;
+
   final List<_RespiteSession> _sessions = [
     const _RespiteSession(
       title: 'In-Home Relief Care',
@@ -215,6 +227,121 @@ class _RespiteScreenState extends State<RespiteScreen> {
     );
   }
 
+  Future<void> _openReminderPreferences() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final theme = Theme.of(context);
+          final colorScheme = theme.colorScheme;
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Respite Reminders',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Choose when and how to be reminded before upcoming breaks.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Enable local reminders'),
+                    subtitle: Text(
+                      _remindersEnabled
+                          ? 'Active · $_reminderLeadTime'
+                          : 'Reminders are turned off',
+                    ),
+                    value: _remindersEnabled,
+                    onChanged: (value) {
+                      setState(() => _remindersEnabled = value);
+                      setModalState(() {});
+                    },
+                  ),
+                  if (_remindersEnabled) ...[
+                    const Divider(),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Remind me',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        for (final option in _leadTimeOptions)
+                          ChoiceChip(
+                            label: Text(option),
+                            selected: _reminderLeadTime == option,
+                            onSelected: (selected) {
+                              if (!selected) return;
+                              setState(() => _reminderLeadTime = option);
+                              setModalState(() {});
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.volume_up_outlined),
+                      title: const Text('Sound'),
+                      value: _soundEnabled,
+                      onChanged: (value) {
+                        setState(() => _soundEnabled = value);
+                        setModalState(() {});
+                      },
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.vibration_outlined),
+                      title: const Text('Vibration'),
+                      value: _vibrationEnabled,
+                      onChanged: (value) {
+                        setState(() => _vibrationEnabled = value);
+                        setModalState(() {});
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Done'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -249,20 +376,38 @@ class _RespiteScreenState extends State<RespiteScreen> {
                   AppSpacing.md,
                   AppSpacing.sm,
                 ),
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Respite',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Respite',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'View your scheduled breaks and relief care sessions.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'View your scheduled breaks and relief care sessions.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                    IconButton.filledTonal(
+                      tooltip: _remindersEnabled
+                          ? 'Reminders on ($_reminderLeadTime)'
+                          : 'Reminders off',
+                      onPressed: _openReminderPreferences,
+                      icon: Icon(
+                        _remindersEnabled
+                            ? Icons.notifications_active_outlined
+                            : Icons.notifications_off_outlined,
                       ),
                     ),
                   ],
