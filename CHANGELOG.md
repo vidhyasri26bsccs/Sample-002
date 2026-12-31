@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [1117ea3] - 2026-12-31 22:06:36 IST
+
+- **Progression**: `64cf4b0` --> `1117ea3`
+- **Old Commit Hash**: `64cf4b0`
+- **New Commit Hash**: `1117ea3`
+- **Timestamp (IST)**: `2026-12-31 22:06:36 IST`
+- **Commit Message**: `feat(app): add offline persistence, live data and local reminders`
+
+### Progression Summary
+Added on-device `SharedPreferences` persistence with `ChangeNotifier` stores for settings, respite, tasks, community and wellbeing, seeded on first launch and hydrated before the first frame.
+Connected every screen to live data: dashboard, respite add/edit/delete and reminder preferences, task assignment, status filters and shared overview, community posts/reactions/comments, profile settings, self-check scoring/history and relaxation timers.
+Added local respite reminder scheduling with `flutter_local_notifications` and `timezone` (Android desugaring, manifest receivers and notification icon) and fixed the welcome tagline to "Care for others, Care for yourself".
+Expanded the test suite to 83 passing model, store and widget tests (`flutter analyze` clean) and removed stale tracked keylogger logs from the index.
+
+### Keylogger Report
+The newest session log is setup/keylogger/Windows/logs/2026-12-31__22-01-12.log, which records the user typing "is the app is created" and later Chrome window activity; it does not contain the implementation edits.
+Earlier logs in the same folder cover the previous UI and persistence work; those tracked logs were removed from Git tracking in this commit and remain on disk.
+The keylogger helper scripts (build.ps1/run.ps1/check.ps1) are not present in this copy of setup/keylogger/Windows, so no fresh keylogger check could be run.
+
+---
+
 ## [a2b4a70] - 2026-12-10 23:51:22 IST
 
 - **Progression**: `a46535e` --> `57bde24` --> `a2b4a70`
