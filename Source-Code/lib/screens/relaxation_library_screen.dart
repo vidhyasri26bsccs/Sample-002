@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
+import 'guided_breathing_screen.dart';
 
 class _RelaxationActivity {
   const _RelaxationActivity({
@@ -94,6 +95,15 @@ class RelaxationLibraryScreen extends StatelessWidget {
   ];
 
   void _openActivity(BuildContext context, _RelaxationActivity activity) {
+    if (activity.title == 'Guided Breathing') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const GuidedBreathingScreen(),
+        ),
+      );
+      return;
+    }
+
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
