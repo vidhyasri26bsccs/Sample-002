@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
+import 'add_respite_screen.dart';
 
 enum _RespiteStatus { upcoming, completed, cancelled }
 
@@ -12,6 +13,7 @@ class _RespiteSession {
     required this.provider,
     required this.location,
     required this.status,
+    this.notes,
   });
 
   final String title;
@@ -20,15 +22,21 @@ class _RespiteSession {
   final String provider;
   final String location;
   final _RespiteStatus status;
+  final String? notes;
 }
 
 /// Respite dashboard where caregivers can view their scheduled breaks
 /// grouped into Upcoming, Completed, and Cancelled sessions.
-class RespiteScreen extends StatelessWidget {
+class RespiteScreen extends StatefulWidget {
   const RespiteScreen({super.key});
 
-  static const List<_RespiteSession> _sessions = [
-    _RespiteSession(
+  @override
+  State<RespiteScreen> createState() => _RespiteScreenState();
+}
+
+class _RespiteScreenState extends State<RespiteScreen> {
+  final List<_RespiteSession> _sessions = [
+    const _RespiteSession(
       title: 'In-Home Relief Care',
       dateTime: 'Tomorrow · 10:00 AM – 1:00 PM',
       duration: '3 hrs',
@@ -36,7 +44,7 @@ class RespiteScreen extends StatelessWidget {
       location: 'Home',
       status: _RespiteStatus.upcoming,
     ),
-    _RespiteSession(
+    const _RespiteSession(
       title: 'Weekend Support Afternoon',
       dateTime: 'Sat, Jan 2 · 2:00 PM – 6:00 PM',
       duration: '4 hrs',
@@ -44,7 +52,7 @@ class RespiteScreen extends StatelessWidget {
       location: 'Home',
       status: _RespiteStatus.upcoming,
     ),
-    _RespiteSession(
+    const _RespiteSession(
       title: 'Evening Walk & Companionship',
       dateTime: 'Mon, Jan 4 · 5:00 PM – 7:00 PM',
       duration: '2 hrs',
@@ -52,7 +60,7 @@ class RespiteScreen extends StatelessWidget {
       location: 'Neighborhood Park',
       status: _RespiteStatus.upcoming,
     ),
-    _RespiteSession(
+    const _RespiteSession(
       title: 'Morning Coffee Break Relief',
       dateTime: 'Mon, Dec 28 · 9:30 AM – 12:30 PM',
       duration: '3 hrs',
@@ -60,7 +68,7 @@ class RespiteScreen extends StatelessWidget {
       location: 'Home',
       status: _RespiteStatus.completed,
     ),
-    _RespiteSession(
+    const _RespiteSession(
       title: 'Day Center Social Session',
       dateTime: 'Wed, Dec 23 · 10:00 AM – 3:00 PM',
       duration: '5 hrs',
@@ -68,7 +76,7 @@ class RespiteScreen extends StatelessWidget {
       location: 'Community Center',
       status: _RespiteStatus.completed,
     ),
-    _RespiteSession(
+    const _RespiteSession(
       title: 'Holiday Afternoon Cover',
       dateTime: 'Fri, Dec 25 · 1:00 PM – 4:00 PM',
       duration: '3 hrs',
@@ -77,6 +85,43 @@ class RespiteScreen extends StatelessWidget {
       status: _RespiteStatus.cancelled,
     ),
   ];
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+
+  Future<void> _openAddRespite() async {
+    final result = await Navigator.of(context).push<NewRespiteSchedule>(
+      MaterialPageRoute(
+        builder: (_) => const AddRespiteScreen(),
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    final formattedTime = result.startTime.format(context);
+    setState(() {
+      _sessions.insert(
+        0,
+        _RespiteSession(
+          title: result.breakType,
+          dateTime: '${_formatDate(result.date)} · $formattedTime',
+          duration: 'Scheduled',
+          provider: 'CareCircle Coordinator',
+          location: 'Home',
+          status: _RespiteStatus.upcoming,
+          notes: result.notes,
+        ),
+      );
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Respite break scheduled.')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +141,11 @@ class RespiteScreen extends StatelessWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _openAddRespite,
+          icon: const Icon(Icons.add),
+          label: const Text('Add Break'),
+        ),
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,7 +236,12 @@ class _SessionList extends StatelessWidget {
     }
 
     return ListView.separated(
-      padding: AppSpacing.screenPadding,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        88,
+      ),
       itemCount: sessions.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
       itemBuilder: (context, index) => _RespiteSessionCard(
@@ -321,6 +376,28 @@ class _RespiteSessionCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (session.notes != null && session.notes!.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.notes_outlined,
+                    size: 16,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      session.notes!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
