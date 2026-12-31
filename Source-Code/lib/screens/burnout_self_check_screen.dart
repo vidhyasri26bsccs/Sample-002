@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/burnout_assessment.dart';
 import '../theme/app_spacing.dart';
 
 class _CheckQuestion {
@@ -55,9 +56,6 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
   int _currentIndex = 0;
   bool _showSummary = false;
   late final List<int?> _answers = List<int?>.filled(_questions.length, null);
-
-  int get _totalScore =>
-      _answers.fold<int>(0, (sum, value) => sum + (value ?? 0));
 
   void _selectAnswer(int optionIndex) {
     setState(() {
@@ -220,25 +218,25 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
   Widget _buildSummary(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final score = _totalScore;
+    final result = BurnoutAssessment.evaluate(_answers);
 
-    final (headline, message, icon) = score <= 5
-        ? (
-            'You seem fairly balanced',
-            'Keep protecting your small daily pauses and checking in with yourself.',
-            Icons.wb_sunny_outlined,
-          )
-        : score <= 10
-            ? (
-                'You may be carrying a lot right now',
-                'Consider scheduling a short respite break or leaning on someone you trust this week.',
-                Icons.spa_outlined,
-              )
-            : (
-                'Your wellbeing deserves extra care',
-                'It sounds like things have felt heavy. Please consider taking a meaningful break and reaching out for support.',
-                Icons.volunteer_activism_outlined,
-              );
+    final (icon, badgeBg, badgeFg) = switch (result.level) {
+      WellbeingSupportLevel.low => (
+          Icons.wb_sunny_outlined,
+          colorScheme.secondaryContainer,
+          colorScheme.onSecondaryContainer,
+        ),
+      WellbeingSupportLevel.moderate => (
+          Icons.spa_outlined,
+          colorScheme.primaryContainer,
+          colorScheme.onPrimaryContainer,
+        ),
+      WellbeingSupportLevel.elevated => (
+          Icons.volunteer_activism_outlined,
+          colorScheme.tertiaryContainer,
+          colorScheme.onTertiaryContainer,
+        ),
+    };
 
     return Padding(
       padding: AppSpacing.screenPadding,
@@ -249,18 +247,33 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
             width: 88,
             height: 88,
             decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
+              color: badgeBg,
               borderRadius: BorderRadius.circular(28),
             ),
             child: Icon(
               icon,
               size: 44,
-              color: colorScheme.onPrimaryContainer,
+              color: badgeFg,
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              '${result.label} · ${result.score}/${result.maxScore}',
+              style: theme.textTheme.labelLarge?.copyWith(color: badgeFg),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
           Text(
-            headline,
+            result.headline,
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
@@ -268,7 +281,7 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            message,
+            result.guidance,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyLarge?.copyWith(
               color: colorScheme.onSurfaceVariant,
@@ -279,12 +292,25 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
-              child: Text(
-                'Note: This self-check is a gentle reflection tool and is not a medical diagnosis.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 18,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      result.disclaimer,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
