@@ -1,5 +1,5 @@
 name: caregiver_care
-description: "CaregiverCare - a caregiver companion for care routines, medication and appointments."
+description: "CaregiverCare - a calming companion for family caregivers with respite planning, wellbeing self-checks, relaxation, shared tasks and a community forum."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -14,6 +14,8 @@ dependencies:
   provider: ^6.1.5+1
   intl: ^0.20.2
   uuid: ^4.6.0
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.0
 
 dev_dependencies:
   flutter_test:

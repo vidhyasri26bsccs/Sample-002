@@ -1,56 +1,18 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../models/respite_session.dart';
+import '../providers/app_settings.dart';
+import '../providers/respite_store.dart';
+import '../services/respite_reminder_service.dart';
 import '../theme/app_spacing.dart';
+import '../utils/formatters.dart';
 import 'add_respite_screen.dart';
 
-enum _RespiteStatus { upcoming, completed, cancelled }
-
-class _RespiteSession {
-  const _RespiteSession({
-    required this.title,
-    required this.dateTime,
-    required this.duration,
-    required this.provider,
-    required this.location,
-    required this.status,
-    this.date,
-    this.startTime,
-    this.notes,
-  });
-
-  final String title;
-  final String dateTime;
-  final String duration;
-  final String provider;
-  final String location;
-  final _RespiteStatus status;
-  final DateTime? date;
-  final TimeOfDay? startTime;
-  final String? notes;
-
-  _RespiteSession copyWith({
-    String? title,
-    String? dateTime,
-    DateTime? date,
-    TimeOfDay? startTime,
-    String? notes,
-  }) {
-    return _RespiteSession(
-      title: title ?? this.title,
-      dateTime: dateTime ?? this.dateTime,
-      duration: duration,
-      provider: provider,
-      location: location,
-      status: status,
-      date: date ?? this.date,
-      startTime: startTime ?? this.startTime,
-      notes: notes,
-    );
-  }
-}
-
-/// Respite dashboard where caregivers can view their scheduled breaks
-/// grouped into Upcoming, Completed, and Cancelled sessions.
+/// Respite dashboard where caregivers can view their scheduled breaks grouped
+/// into Upcoming, Completed, and Cancelled sessions, add new breaks, edit or
+/// delete existing ones, and choose local reminder preferences.
 class RespiteScreen extends StatefulWidget {
   const RespiteScreen({super.key});
 
@@ -59,155 +21,62 @@ class RespiteScreen extends StatefulWidget {
 }
 
 class _RespiteScreenState extends State<RespiteScreen> {
-  static const List<String> _leadTimeOptions = [
-    '15 min before',
-    '30 min before',
-    '1 hour before',
-    '1 day before',
-  ];
-
-  bool _remindersEnabled = true;
-  String _reminderLeadTime = '30 min before';
-  bool _soundEnabled = true;
-  bool _vibrationEnabled = true;
-
-  final List<_RespiteSession> _sessions = [
-    const _RespiteSession(
-      title: 'In-Home Relief Care',
-      dateTime: 'Tomorrow · 10:00 AM – 1:00 PM',
-      duration: '3 hrs',
-      provider: 'Maya Lin, Certified Aide',
-      location: 'Home',
-      status: _RespiteStatus.upcoming,
-    ),
-    const _RespiteSession(
-      title: 'Weekend Support Afternoon',
-      dateTime: 'Sat, Jan 2 · 2:00 PM – 6:00 PM',
-      duration: '4 hrs',
-      provider: 'CareCircle Local Team',
-      location: 'Home',
-      status: _RespiteStatus.upcoming,
-    ),
-    const _RespiteSession(
-      title: 'Evening Walk & Companionship',
-      dateTime: 'Mon, Jan 4 · 5:00 PM – 7:00 PM',
-      duration: '2 hrs',
-      provider: 'Daniel Brooks, Companion',
-      location: 'Neighborhood Park',
-      status: _RespiteStatus.upcoming,
-    ),
-    const _RespiteSession(
-      title: 'Morning Coffee Break Relief',
-      dateTime: 'Mon, Dec 28 · 9:30 AM – 12:30 PM',
-      duration: '3 hrs',
-      provider: 'Maya Lin, Certified Aide',
-      location: 'Home',
-      status: _RespiteStatus.completed,
-    ),
-    const _RespiteSession(
-      title: 'Day Center Social Session',
-      dateTime: 'Wed, Dec 23 · 10:00 AM – 3:00 PM',
-      duration: '5 hrs',
-      provider: 'Sunnyvale Senior Center',
-      location: 'Community Center',
-      status: _RespiteStatus.completed,
-    ),
-    const _RespiteSession(
-      title: 'Holiday Afternoon Cover',
-      dateTime: 'Fri, Dec 25 · 1:00 PM – 4:00 PM',
-      duration: '3 hrs',
-      provider: 'CareCircle Local Team',
-      location: 'Home',
-      status: _RespiteStatus.cancelled,
-    ),
-  ];
-
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
-
   Future<void> _openAddRespite() async {
-    final result = await Navigator.of(context).push<NewRespiteSchedule>(
-      MaterialPageRoute(
-        builder: (_) => const AddRespiteScreen(),
-      ),
+    final draft = await Navigator.of(context).push<RespiteDraft>(
+      MaterialPageRoute(builder: (_) => const AddRespiteScreen()),
     );
-    if (result == null || !mounted) return;
+    if (draft == null || !mounted) return;
 
-    final formattedTime = result.startTime.format(context);
-    setState(() {
-      _sessions.insert(
-        0,
-        _RespiteSession(
-          title: result.breakType,
-          dateTime: '${_formatDate(result.date)} · $formattedTime',
-          duration: 'Scheduled',
-          provider: 'CareCircle Coordinator',
-          location: 'Home',
-          status: _RespiteStatus.upcoming,
-          date: result.date,
-          startTime: result.startTime,
-          notes: result.notes,
-        ),
-      );
-    });
+    respiteStore.addSession(
+      breakType: draft.breakType,
+      date: draft.date,
+      startHour: draft.startHour,
+      startMinute: draft.startMinute,
+      notes: draft.notes,
+    );
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Respite break scheduled.')),
+      SnackBar(
+        content: Text('${draft.breakType} scheduled for ${formatDate(draft.date)}.'),
+      ),
     );
   }
 
-  Future<void> _editRespite(_RespiteSession session) async {
-    final now = DateTime.now();
-    final result = await Navigator.of(context).push<NewRespiteSchedule>(
+  Future<void> _editRespite(RespiteSession session) async {
+    final draft = await Navigator.of(context).push<RespiteDraft>(
       MaterialPageRoute(
-        builder: (_) => AddRespiteScreen(
-          initialSchedule: NewRespiteSchedule(
-            date: session.date ?? now,
-            startTime: session.startTime ?? const TimeOfDay(hour: 10, minute: 0),
-            breakType: session.title,
-            notes: session.notes,
-          ),
-        ),
+        builder: (_) => AddRespiteScreen(initialSchedule: session),
       ),
     );
-    if (result == null || !mounted) return;
+    if (draft == null || !mounted) return;
 
-    final index = _sessions.indexOf(session);
-    if (index == -1) return;
-
-    final formattedTime = result.startTime.format(context);
-    setState(() {
-      _sessions[index] = session.copyWith(
-        title: result.breakType,
-        dateTime: '${_formatDate(result.date)} · $formattedTime',
-        date: result.date,
-        startTime: result.startTime,
-        notes: result.notes,
-      );
-    });
+    respiteStore.updateSession(
+      session.id,
+      breakType: draft.breakType,
+      date: draft.date,
+      startHour: draft.startHour,
+      startMinute: draft.startMinute,
+      notes: draft.notes,
+    );
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Respite schedule updated.')),
     );
   }
 
-  Future<void> _deleteRespite(_RespiteSession session) async {
+  Future<void> _deleteRespite(RespiteSession session) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Schedule?'),
+        title: const Text('Delete schedule?'),
         content: Text(
-          'Are you sure you want to delete "${session.title}"?',
+          'Are you sure you want to delete "${session.breakType}"? '
+          'This cannot be undone.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: const Text('Keep it'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -218,252 +87,330 @@ class _RespiteScreenState extends State<RespiteScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    setState(() {
-      _sessions.remove(session);
-    });
+    respiteStore.deleteSession(session.id);
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Respite schedule deleted.')),
     );
   }
 
+  void _changeStatus(RespiteSession session, RespiteStatus status) {
+    respiteStore.setStatus(session.id, status);
+
+    final message = switch (status) {
+      RespiteStatus.upcoming => 'Respite break restored to upcoming.',
+      RespiteStatus.completed => 'Respite break marked as completed.',
+      RespiteStatus.cancelled => 'Respite break cancelled.',
+    };
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   Future<void> _openReminderPreferences() async {
+    // Ask for notification permission while the user is actively looking at
+    // reminder settings (Android 13+ / iOS). Already-granted permission
+    // returns immediately without showing a prompt.
+    if (appSettings.respiteReminders) {
+      unawaited(respiteReminders.requestPermission());
+    }
+
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) {
-          final theme = Theme.of(context);
-          final colorScheme = theme.colorScheme;
+      builder: (sheetContext) {
+        return SafeArea(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([appSettings, respiteStore]),
+            builder: (context, _) {
+              final theme = Theme.of(context);
+              final colorScheme = theme.colorScheme;
+              final enabled = appSettings.respiteReminders;
+              final upcoming = respiteStore.upcoming;
+              final now = DateTime.now();
+              final lead = Duration(minutes: appSettings.reminderLeadMinutes);
+              final reminderCount = upcoming
+                  .where((session) =>
+                      session.startsAt.subtract(lead).isAfter(now))
+                  .length;
 
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                0,
-                AppSpacing.md,
-                AppSpacing.lg,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Respite Reminders',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Choose when and how to be reminded before upcoming breaks.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Enable local reminders'),
-                    subtitle: Text(
-                      _remindersEnabled
-                          ? 'Active · $_reminderLeadTime'
-                          : 'Reminders are turned off',
-                    ),
-                    value: _remindersEnabled,
-                    onChanged: (value) {
-                      setState(() => _remindersEnabled = value);
-                      setModalState(() {});
-                    },
-                  ),
-                  if (_remindersEnabled) ...[
-                    const Divider(),
-                    const SizedBox(height: AppSpacing.xs),
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Remind me',
-                      style: theme.textTheme.titleSmall?.copyWith(
+                      'Respite Reminders',
+                      style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Choose when and how to be reminded before upcoming breaks. '
+                      'Reminders are scheduled on this device only.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final option in _leadTimeOptions)
-                          ChoiceChip(
-                            label: Text(option),
-                            selected: _reminderLeadTime == option,
-                            onSelected: (selected) {
-                              if (!selected) return;
-                              setState(() => _reminderLeadTime = option);
-                              setModalState(() {});
-                            },
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Icon(
+                        enabled
+                            ? Icons.notifications_active_outlined
+                            : Icons.notifications_off_outlined,
+                      ),
+                      title: const Text('Enable local reminders'),
+                      subtitle: Text(
+                        enabled
+                            ? 'Active · ${formatLeadTime(appSettings.reminderLeadMinutes)}'
+                            : 'Reminders are turned off',
+                      ),
+                      value: enabled,
+                      onChanged: (value) {
+                        appSettings.setRespiteReminders(value);
+                        if (value) {
+                          unawaited(respiteReminders.requestPermission());
+                        }
+                      },
+                    ),
+                    if (enabled) ...[
+                      const Divider(),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Remind me',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          for (final minutes
+                              in AppSettings.reminderLeadOptions)
+                            ChoiceChip(
+                              label: Text(formatLeadTime(minutes)),
+                              selected:
+                                  appSettings.reminderLeadMinutes == minutes,
+                              onSelected: (selected) {
+                                if (selected) {
+                                  appSettings.setReminderLeadMinutes(minutes);
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: const Icon(Icons.volume_up_outlined),
+                        title: const Text('Sound'),
+                        value: appSettings.reminderSound,
+                        onChanged: appSettings.setReminderSound,
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: const Icon(Icons.vibration_outlined),
+                        title: const Text('Vibration'),
+                        value: appSettings.reminderVibration,
+                        onChanged: appSettings.setReminderVibration,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        decoration: BoxDecoration(
+                          color: colorScheme.secondaryContainer.withValues(
+                            alpha: 0.6,
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.volume_up_outlined),
-                      title: const Text('Sound'),
-                      value: _soundEnabled,
-                      onChanged: (value) {
-                        setState(() => _soundEnabled = value);
-                        setModalState(() {});
-                      },
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      secondary: const Icon(Icons.vibration_outlined),
-                      title: const Text('Vibration'),
-                      value: _vibrationEnabled,
-                      onChanged: (value) {
-                        setState(() => _vibrationEnabled = value);
-                        setModalState(() {});
-                      },
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.event_available_outlined,
+                              size: 20,
+                              color: colorScheme.onSecondaryContainer,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                reminderCount == 0
+                                    ? 'No upcoming breaks will trigger a reminder with this lead time. New breaks you schedule will be reminded automatically.'
+                                    : '$reminderCount upcoming ${reminderCount == 1 ? 'break' : 'breaks'} will remind you ${formatLeadTime(appSettings.reminderLeadMinutes)}. Breaks added, edited or deleted update reminders automatically.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSecondaryContainer,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: const Text('Done'),
+                      ),
                     ),
                   ],
-                  const SizedBox(height: AppSpacing.md),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Done'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    return ListenableBuilder(
+      listenable: Listenable.merge([respiteStore, appSettings]),
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
+        final upcoming = respiteStore.upcoming;
+        final completed = respiteStore.completed;
+        final cancelled = respiteStore.cancelled;
+        final remindersOn = appSettings.respiteReminders;
 
-    final upcoming = _sessions
-        .where((s) => s.status == _RespiteStatus.upcoming)
-        .toList();
-    final completed = _sessions
-        .where((s) => s.status == _RespiteStatus.completed)
-        .toList();
-    final cancelled = _sessions
-        .where((s) => s.status == _RespiteStatus.cancelled)
-        .toList();
-
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: _openAddRespite,
-          icon: const Icon(Icons.add),
-          label: const Text('Add Break'),
-        ),
-        body: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Respite',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            'View your scheduled breaks and relief care sessions.',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+        return DefaultTabController(
+          length: 3,
+          child: Scaffold(
+            floatingActionButton: FloatingActionButton.extended(
+              // Unique tag: Respite and Tasks live together in an IndexedStack.
+              heroTag: 'respite_add_break_fab',
+              onPressed: _openAddRespite,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Break'),
+            ),
+            body: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.sm,
                     ),
-                    IconButton.filledTonal(
-                      tooltip: _remindersEnabled
-                          ? 'Reminders on ($_reminderLeadTime)'
-                          : 'Reminders off',
-                      onPressed: _openReminderPreferences,
-                      icon: Icon(
-                        _remindersEnabled
-                            ? Icons.notifications_active_outlined
-                            : Icons.notifications_off_outlined,
-                      ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Respite',
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'View your scheduled breaks and relief care sessions.',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton.filledTonal(
+                          tooltip: remindersOn
+                              ? 'Reminders on (${formatLeadTime(appSettings.reminderLeadMinutes)})'
+                              : 'Reminders off',
+                          onPressed: _openReminderPreferences,
+                          icon: Icon(
+                            remindersOn
+                                ? Icons.notifications_active_outlined
+                                : Icons.notifications_off_outlined,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              TabBar(
-                tabs: [
-                  Tab(text: 'Upcoming (${upcoming.length})'),
-                  Tab(text: 'Completed (${completed.length})'),
-                  Tab(text: 'Cancelled (${cancelled.length})'),
+                  ),
+                  TabBar(
+                    tabs: [
+                      Tab(text: 'Upcoming (${upcoming.length})'),
+                      Tab(text: 'Completed (${completed.length})'),
+                      Tab(text: 'Cancelled (${cancelled.length})'),
+                    ],
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _SessionList(
+                          key: const PageStorageKey('respite-upcoming'),
+                          sessions: upcoming,
+                          emptyMessage:
+                              'No upcoming respite sessions scheduled.\nTap Add Break to plan one.',
+                          onEdit: _editRespite,
+                          onDelete: _deleteRespite,
+                          onStatusChanged: _changeStatus,
+                        ),
+                        _SessionList(
+                          key: const PageStorageKey('respite-completed'),
+                          sessions: completed,
+                          emptyMessage:
+                              'No completed respite sessions yet.\nCompleted breaks will appear here.',
+                          onEdit: _editRespite,
+                          onDelete: _deleteRespite,
+                          onStatusChanged: _changeStatus,
+                        ),
+                        _SessionList(
+                          key: const PageStorageKey('respite-cancelled'),
+                          sessions: cancelled,
+                          emptyMessage:
+                              'No cancelled respite sessions.\nCancelled breaks will appear here.',
+                          onEdit: _editRespite,
+                          onDelete: _deleteRespite,
+                          onStatusChanged: _changeStatus,
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _SessionList(
-                      sessions: upcoming,
-                      emptyMessage: 'No upcoming respite sessions scheduled.',
-                      onEdit: _editRespite,
-                      onDelete: _deleteRespite,
-                    ),
-                    _SessionList(
-                      sessions: completed,
-                      emptyMessage: 'No completed respite sessions yet.',
-                      onEdit: _editRespite,
-                      onDelete: _deleteRespite,
-                    ),
-                    _SessionList(
-                      sessions: cancelled,
-                      emptyMessage: 'No cancelled respite sessions.',
-                      onEdit: _editRespite,
-                      onDelete: _deleteRespite,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
 class _SessionList extends StatelessWidget {
   const _SessionList({
+    super.key,
     required this.sessions,
     required this.emptyMessage,
     required this.onEdit,
     required this.onDelete,
+    required this.onStatusChanged,
   });
 
-  final List<_RespiteSession> sessions;
+  final List<RespiteSession> sessions;
   final String emptyMessage;
-  final ValueChanged<_RespiteSession> onEdit;
-  final ValueChanged<_RespiteSession> onDelete;
+  final ValueChanged<RespiteSession> onEdit;
+  final ValueChanged<RespiteSession> onDelete;
+  final void Function(RespiteSession session, RespiteStatus status)
+      onStatusChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -487,7 +434,7 @@ class _SessionList extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.md,
         AppSpacing.md,
-        88,
+        96,
       ),
       itemCount: sessions.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
@@ -497,6 +444,7 @@ class _SessionList extends StatelessWidget {
           session: session,
           onEdit: () => onEdit(session),
           onDelete: () => onDelete(session),
+          onStatusChanged: (status) => onStatusChanged(session, status),
         );
       },
     );
@@ -508,32 +456,31 @@ class _RespiteSessionCard extends StatelessWidget {
     required this.session,
     required this.onEdit,
     required this.onDelete,
+    required this.onStatusChanged,
   });
 
-  final _RespiteSession session;
+  final RespiteSession session;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final ValueChanged<RespiteStatus> onStatusChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    final (statusLabel, statusBg, statusFg, icon) = switch (session.status) {
-      _RespiteStatus.upcoming => (
-          'Upcoming',
+    final (statusBg, statusFg, icon) = switch (session.status) {
+      RespiteStatus.upcoming => (
           colorScheme.primaryContainer,
           colorScheme.onPrimaryContainer,
           Icons.event_available_outlined,
         ),
-      _RespiteStatus.completed => (
-          'Completed',
+      RespiteStatus.completed => (
           colorScheme.secondaryContainer,
           colorScheme.onSecondaryContainer,
           Icons.check_circle_outline,
         ),
-      _RespiteStatus.cancelled => (
-          'Cancelled',
+      RespiteStatus.cancelled => (
           colorScheme.errorContainer,
           colorScheme.onErrorContainer,
           Icons.cancel_outlined,
@@ -542,17 +489,22 @@ class _RespiteSessionCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.xs,
+          AppSpacing.md,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: statusFg),
+                Icon(icon, color: colorScheme.primary),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
-                    session.title,
+                    session.breakType,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -568,7 +520,7 @@ class _RespiteSessionCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    statusLabel,
+                    session.statusLabel,
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: statusFg,
                       fontWeight: FontWeight.w700,
@@ -576,16 +528,57 @@ class _RespiteSessionCard extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<String>(
+                  tooltip: 'Break options',
                   icon: const Icon(Icons.more_vert, size: 20),
                   onSelected: (value) {
-                    if (value == 'edit') {
-                      onEdit();
-                    } else if (value == 'delete') {
-                      onDelete();
+                    switch (value) {
+                      case 'edit':
+                        onEdit();
+                      case 'delete':
+                        onDelete();
+                      case 'complete':
+                        onStatusChanged(RespiteStatus.completed);
+                      case 'cancel':
+                        onStatusChanged(RespiteStatus.cancelled);
+                      case 'restore':
+                        onStatusChanged(RespiteStatus.upcoming);
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
+                  itemBuilder: (_) => [
+                    if (session.status == RespiteStatus.upcoming) ...[
+                      const PopupMenuItem(
+                        value: 'complete',
+                        child: Row(
+                          children: [
+                            Icon(Icons.check_circle_outline, size: 18),
+                            SizedBox(width: AppSpacing.sm),
+                            Flexible(child: Text('Mark completed')),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'cancel',
+                        child: Row(
+                          children: [
+                            Icon(Icons.cancel_outlined, size: 18),
+                            SizedBox(width: AppSpacing.sm),
+                            Flexible(child: Text('Cancel break')),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (session.status == RespiteStatus.cancelled)
+                      const PopupMenuItem(
+                        value: 'restore',
+                        child: Row(
+                          children: [
+                            Icon(Icons.restore, size: 18),
+                            SizedBox(width: AppSpacing.sm),
+                            Flexible(child: Text('Restore to upcoming')),
+                          ],
+                        ),
+                      ),
+                    const PopupMenuItem(
                       value: 'edit',
                       child: Row(
                         children: [
@@ -595,7 +588,7 @@ class _RespiteSessionCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    PopupMenuItem(
+                    const PopupMenuItem(
                       value: 'delete',
                       child: Row(
                         children: [
@@ -610,87 +603,63 @@ class _RespiteSessionCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Icon(
-                  Icons.schedule_outlined,
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    '${session.dateTime} · ${session.duration}',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
+            _InfoRow(
+              icon: Icons.schedule_outlined,
+              text: formatDateWithWeekday(
+                session.date,
+                hour: session.startHour,
+                minute: session.startMinute,
+              ),
+              emphasize: true,
             ),
             const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: [
-                Icon(
-                  Icons.person_outline,
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    session.provider,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _InfoRow(icon: Icons.person_outline, text: session.provider),
             const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: [
-                Icon(
-                  Icons.location_on_outlined,
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    session.location,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            _InfoRow(icon: Icons.location_on_outlined, text: session.location),
             if (session.notes != null && session.notes!.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xs),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.notes_outlined,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      session.notes!,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              _InfoRow(icon: Icons.notes_outlined, text: session.notes!),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.text,
+    this.emphasize = false,
+  });
+
+  final IconData icon;
+  final String text;
+  final bool emphasize;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 16, color: colorScheme.onSurfaceVariant),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: emphasize
+                  ? colorScheme.primary
+                  : colorScheme.onSurfaceVariant,
+              fontWeight: emphasize ? FontWeight.w600 : null,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

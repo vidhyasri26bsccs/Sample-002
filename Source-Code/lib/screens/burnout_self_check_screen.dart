@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/burnout_assessment.dart';
+import '../providers/wellbeing_store.dart';
 import '../theme/app_spacing.dart';
 import 'assessment_results_screen.dart';
 import 'wellbeing_history_screen.dart';
@@ -69,11 +69,13 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
     if (_currentIndex < _questions.length - 1) {
       setState(() => _currentIndex++);
     } else {
-      final result = BurnoutAssessment.evaluate(_answers);
+      // Scores the answers, saves the reflection to on-device history, and
+      // opens the results screen.
+      final record = wellbeingStore.addAssessment(_answers);
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => AssessmentResultsScreen(
-            result: result,
+            record: record,
             onRetake: () {
               Navigator.of(context).pop();
               _restart();

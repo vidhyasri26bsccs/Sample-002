@@ -9,6 +9,7 @@ class _RelaxationActivity {
     required this.title,
     required this.subtitle,
     required this.duration,
+    required this.minutes,
     required this.icon,
     required this.steps,
   });
@@ -16,6 +17,9 @@ class _RelaxationActivity {
   final String title;
   final String subtitle;
   final String duration;
+
+  /// Suggested length in minutes used when launching the relaxation timer.
+  final int minutes;
   final IconData icon;
   final List<String> steps;
 }
@@ -30,6 +34,7 @@ class RelaxationLibraryScreen extends StatelessWidget {
       title: 'Guided Breathing',
       subtitle: 'Slow box breathing to calm a busy mind.',
       duration: '3 min',
+      minutes: 3,
       icon: Icons.air_rounded,
       steps: [
         'Breathe in gently through your nose for 4 seconds.',
@@ -42,6 +47,7 @@ class RelaxationLibraryScreen extends StatelessWidget {
       title: 'Mindfulness Reset',
       subtitle: 'Ground yourself in the present moment.',
       duration: '5 min',
+      minutes: 5,
       icon: Icons.self_improvement_outlined,
       steps: [
         'Sit comfortably and relax your jaw and shoulders.',
@@ -53,6 +59,7 @@ class RelaxationLibraryScreen extends StatelessWidget {
       title: 'Positive Reflection',
       subtitle: 'Recall one small moment of care or gratitude.',
       duration: '4 min',
+      minutes: 4,
       icon: Icons.wb_sunny_outlined,
       steps: [
         'Think of one kind moment from today, no matter how small.',
@@ -64,6 +71,7 @@ class RelaxationLibraryScreen extends StatelessWidget {
       title: 'Short Relaxation Break',
       subtitle: 'Step away for water, tea, or quiet stillness.',
       duration: '5 min',
+      minutes: 5,
       icon: Icons.local_cafe_outlined,
       steps: [
         'Pause non-urgent tasks for five minutes.',
@@ -75,6 +83,7 @@ class RelaxationLibraryScreen extends StatelessWidget {
       title: 'Gentle Stretch',
       subtitle: 'Release tension in your neck and shoulders.',
       duration: '4 min',
+      minutes: 4,
       icon: Icons.accessibility_new_outlined,
       steps: [
         'Roll your shoulders slowly backward 5 times.',
@@ -86,6 +95,7 @@ class RelaxationLibraryScreen extends StatelessWidget {
       title: 'Quiet Listening Pause',
       subtitle: 'Rest with calm ambient sounds or silence.',
       duration: '10 min',
+      minutes: 10,
       icon: Icons.headphones_outlined,
       steps: [
         'Find a quiet corner or put on headphones.',
@@ -105,19 +115,10 @@ class RelaxationLibraryScreen extends StatelessWidget {
       return;
     }
 
-    if (activity.title == 'Short Relaxation Break') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const RelaxationTimerScreen(),
-        ),
-      );
-      return;
-    }
-
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) {
+      builder: (sheetContext) {
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
 
@@ -181,8 +182,26 @@ class RelaxationLibraryScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 SizedBox(
                   width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => RelaxationTimerScreen(
+                            initialMinutes: activity.minutes,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.timer_outlined),
+                    label: Text('Start ${activity.duration} timer'),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
                     child: const Text('Done'),
                   ),
                 ),

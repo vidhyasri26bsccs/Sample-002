@@ -38,10 +38,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     setState(() => _nameError = null);
     appSettings.updateDisplayName(name);
+    FocusScope.of(context).unfocus();
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appSettings,
+      builder: (context, _) => _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -84,11 +92,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: AppSpacing.sm),
                       TextField(
+                        key: const Key('profile-display-name-field'),
                         controller: _displayNameController,
+                        textCapitalization: TextCapitalization.words,
                         decoration: const InputDecoration(
                           labelText: 'Display name',
                           border: OutlineInputBorder(),
                         ),
+                        onSubmitted: (_) => _saveDisplayName(),
                       ),
                       if (_nameError != null) ...[
                         const SizedBox(height: AppSpacing.xs),

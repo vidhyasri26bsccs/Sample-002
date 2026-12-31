@@ -7,7 +7,11 @@ import '../theme/app_spacing.dart';
 /// Customizable relaxation timer for short caregiver breaks with live
 /// remaining time, progress ring, controls, and a calm completion message.
 class RelaxationTimerScreen extends StatefulWidget {
-  const RelaxationTimerScreen({super.key});
+  const RelaxationTimerScreen({super.key, this.initialMinutes = 5});
+
+  /// Starting duration in minutes. Relaxation library activities launch the
+  /// timer with their own suggested duration.
+  final int initialMinutes;
 
   @override
   State<RelaxationTimerScreen> createState() => _RelaxationTimerScreenState();
@@ -16,8 +20,8 @@ class RelaxationTimerScreen extends StatefulWidget {
 class _RelaxationTimerScreenState extends State<RelaxationTimerScreen> {
   static const List<int> _presetMinutes = [3, 5, 10, 15];
 
-  int _selectedMinutes = 5;
-  late int _remainingSeconds = _selectedMinutes * 60;
+  late int _selectedMinutes;
+  late int _remainingSeconds;
   bool _isRunning = false;
   bool _isPaused = false;
   bool _isCompleted = false;
@@ -27,6 +31,13 @@ class _RelaxationTimerScreenState extends State<RelaxationTimerScreen> {
 
   double get _progress =>
       _totalSeconds == 0 ? 0 : 1 - (_remainingSeconds / _totalSeconds);
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedMinutes = widget.initialMinutes.clamp(1, 30);
+    _remainingSeconds = _selectedMinutes * 60;
+  }
 
   @override
   void dispose() {

@@ -51,7 +51,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Care for others, Care for Yourself',
+                'Care for others, Care for yourself',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: colorScheme.primary,

@@ -1,35 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/respite_session.dart';
 import '../theme/app_spacing.dart';
+import '../utils/formatters.dart';
 
-/// Data returned when a caregiver saves a new respite schedule.
-class NewRespiteSchedule {
-  const NewRespiteSchedule({
-    required this.date,
-    required this.startTime,
-    required this.breakType,
-    this.notes,
-  });
-
-  final DateTime date;
-  final TimeOfDay startTime;
-  final String breakType;
-  final String? notes;
-}
-
-/// Form screen for scheduling or editing a respite break with date picker,
+/// Form screen for scheduling or editing a respite break with a date picker,
 /// start time picker, break type selector, and optional notes.
+///
+/// Pops a [RespiteDraft] when the form is valid and saved.
 class AddRespiteScreen extends StatefulWidget {
   const AddRespiteScreen({super.key, this.initialSchedule});
 
-  final NewRespiteSchedule? initialSchedule;
+  /// Existing break when editing; `null` when adding a new schedule.
+  final RespiteSession? initialSchedule;
 
   @override
   State<AddRespiteScreen> createState() => _AddRespiteScreenState();
 }
 
 class _AddRespiteScreenState extends State<AddRespiteScreen> {
-  static const List<String> _breakTypes = [
+  static const List<String> _defaultBreakTypes = [
     'In-Home Relief Care',
     'Short Break',
     'Day Center Session',
@@ -41,6 +31,13 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
   final _dateController = TextEditingController();
   final _timeController = TextEditingController();
   final _notesController = TextEditingController();
+
+  late final List<String> _breakTypes = [
+    ..._defaultBreakTypes,
+    if (widget.initialSchedule != null &&
+        !_defaultBreakTypes.contains(widget.initialSchedule!.breakType))
+      widget.initialSchedule!.breakType,
+  ];
 
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
@@ -54,20 +51,14 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
     final initial = widget.initialSchedule;
     if (initial != null) {
       _selectedDate = initial.date;
-      _dateController.text = _formatDate(initial.date);
-      _selectedTime = initial.startTime;
-      _selectedBreakType = _breakTypes.contains(initial.breakType)
-          ? initial.breakType
-          : _breakTypes.first;
+      _dateController.text = formatDate(initial.date);
+      _selectedTime = TimeOfDay(
+        hour: initial.startHour,
+        minute: initial.startMinute,
+      );
+      _timeController.text = formatClock(initial.startHour, initial.startMinute);
+      _selectedBreakType = initial.breakType;
       _notesController.text = initial.notes ?? '';
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_selectedTime != null && _timeController.text.isEmpty) {
-      _timeController.text = _selectedTime!.format(context);
     }
   }
 
@@ -79,26 +70,23 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
     super.dispose();
   }
 
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
-
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    final today = dateOnly(now);
+    final initialDate = _selectedDate ?? today;
+    // When editing an older break, keep its date selectable.
+    final firstDate = initialDate.isBefore(today) ? initialDate : today;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? now,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: DateTime(now.year + 2),
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: DateTime(now.year + 2, 12, 31),
+      helpText: 'Select break date',
     );
     if (picked == null || !mounted) return;
     setState(() {
-      _selectedDate = picked;
-      _dateController.text = _formatDate(picked);
+      _selectedDate = dateOnly(picked);
+      _dateController.text = formatDate(picked);
     });
   }
 
@@ -106,12 +94,22 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime: _selectedTime ?? const TimeOfDay(hour: 10, minute: 0),
+      helpText: 'Select start time',
     );
     if (picked == null || !mounted) return;
     setState(() {
       _selectedTime = picked;
-      _timeController.text = picked.format(context);
+      _timeController.text = formatClock(picked.hour, picked.minute);
     });
+  }
+
+  String? _validateDate(String? _) {
+    final selected = _selectedDate;
+    if (selected == null) return 'Please select a date.';
+    if (!_isEditing && selected.isBefore(dateOnly(DateTime.now()))) {
+      return 'Please choose today or a later date.';
+    }
+    return null;
   }
 
   void _save() {
@@ -119,9 +117,10 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
 
     final notes = _notesController.text.trim();
     Navigator.of(context).pop(
-      NewRespiteSchedule(
+      RespiteDraft(
         date: _selectedDate!,
-        startTime: _selectedTime!,
+        startHour: _selectedTime!.hour,
+        startMinute: _selectedTime!.minute,
         breakType: _selectedBreakType!,
         notes: notes.isEmpty ? null : notes,
       ),
@@ -132,7 +131,9 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Respite Schedule' : 'Add Respite Schedule'),
+        title: Text(
+          _isEditing ? 'Edit Respite Schedule' : 'Add Respite Schedule',
+        ),
       ),
       body: SafeArea(
         child: Form(
@@ -140,7 +141,15 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
           child: ListView(
             padding: AppSpacing.screenPadding,
             children: [
+              Text(
+                'Plan a break that lets you rest and recharge.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: AppSpacing.md),
               TextFormField(
+                key: const Key('respite-date-field'),
                 controller: _dateController,
                 readOnly: true,
                 onTap: _pickDate,
@@ -150,11 +159,11 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
                   prefixIcon: Icon(Icons.calendar_today_outlined),
                   border: OutlineInputBorder(),
                 ),
-                validator: (_) =>
-                    _selectedDate == null ? 'Please select a date.' : null,
+                validator: _validateDate,
               ),
               const SizedBox(height: AppSpacing.md),
               TextFormField(
+                key: const Key('respite-time-field'),
                 controller: _timeController,
                 readOnly: true,
                 onTap: _pickStartTime,
@@ -164,12 +173,15 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
                   prefixIcon: Icon(Icons.schedule_outlined),
                   border: OutlineInputBorder(),
                 ),
-                validator: (_) =>
-                    _selectedTime == null ? 'Please select a start time.' : null,
+                validator: (_) => _selectedTime == null
+                    ? 'Please select a start time.'
+                    : null,
               ),
               const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<String>(
+                key: const Key('respite-break-type-field'),
                 initialValue: _selectedBreakType,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Break type',
                   hintText: 'Choose a break type',
@@ -187,24 +199,33 @@ class _AddRespiteScreenState extends State<AddRespiteScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               TextFormField(
+                key: const Key('respite-notes-field'),
                 controller: _notesController,
                 maxLines: 3,
+                maxLength: 200,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: const InputDecoration(
                   labelText: 'Notes (optional)',
-                  hintText: 'Any care preferences or reminders...',
+                  hintText: 'Any care preferences or reminders…',
                   alignLabelWithHint: true,
                   prefixIcon: Icon(Icons.notes_outlined),
                   border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              ElevatedButton.icon(
-                onPressed: _save,
-                icon: const Icon(Icons.check),
-                label: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Text(_isEditing ? 'Save Changes' : 'Save Schedule'),
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _save,
+                  icon: const Icon(Icons.check),
+                  label: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      _isEditing ? 'Save Changes' : 'Save Schedule',
+                    ),
+                  ),
                 ),
               ),
             ],

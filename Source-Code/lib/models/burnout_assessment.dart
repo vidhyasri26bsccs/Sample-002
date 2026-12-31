@@ -27,9 +27,50 @@ class AssessmentResult {
   final String disclaimer;
 }
 
+/// A saved self-check reflection, stored on-device for the wellbeing history.
+class AssessmentRecord {
+  const AssessmentRecord({
+    required this.id,
+    required this.takenAt,
+    required this.answers,
+  });
+
+  final String id;
+  final DateTime takenAt;
+
+  /// Selected option index (0–3) for each self-check question.
+  final List<int> answers;
+
+  /// The recalculated result for this reflection.
+  AssessmentResult get result => BurnoutAssessment.evaluate(answers);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'takenAt': takenAt.toIso8601String(),
+        'answers': answers,
+      };
+
+  static AssessmentRecord? fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final takenAt = DateTime.tryParse(json['takenAt'] as String? ?? '');
+    final rawAnswers = json['answers'];
+    if (id is! String || takenAt == null || rawAnswers is! List) return null;
+    final answers = <int>[];
+    for (final value in rawAnswers) {
+      if (value is! num) return null;
+      answers.add(value.toInt().clamp(0, BurnoutAssessment.maxPointsPerQuestion));
+    }
+    if (answers.isEmpty) return null;
+    return AssessmentRecord(id: id, takenAt: takenAt, answers: answers);
+  }
+}
+
 /// Pure scoring and categorization logic for the caregiver burnout self-check.
 abstract final class BurnoutAssessment {
   static const int maxPointsPerQuestion = 3;
+
+  /// Number of reflection questions in the self-check.
+  static const int questionCount = 5;
 
   static const String nonDiagnosticDisclaimer =
       'This self-check is a general wellbeing reflection tool and is not a '

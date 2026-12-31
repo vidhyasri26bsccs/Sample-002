@@ -9,14 +9,18 @@ import '../theme/app_spacing.dart';
 class AssessmentResultsScreen extends StatelessWidget {
   const AssessmentResultsScreen({
     super.key,
-    required this.result,
+    required this.record,
     required this.onRetake,
   });
 
-  final AssessmentResult result;
+  /// The saved reflection being presented. Its result is recalculated from the
+  /// stored answers, so the results screen and history always agree.
+  final AssessmentRecord record;
   final VoidCallback onRetake;
 
-  List<({IconData icon, String title, String description})> _suggestions() {
+  List<({IconData icon, String title, String description})> _suggestions(
+    AssessmentResult result,
+  ) {
     return switch (result.level) {
       WellbeingSupportLevel.low => const [
           (
@@ -85,6 +89,7 @@ class AssessmentResultsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final result = record.result;
 
     final (icon, badgeBg, badgeFg) = switch (result.level) {
       WellbeingSupportLevel.low => (
@@ -104,7 +109,7 @@ class AssessmentResultsScreen extends StatelessWidget {
         ),
     };
 
-    final suggestions = _suggestions();
+    final suggestions = _suggestions(result);
 
     return Scaffold(
       appBar: AppBar(
@@ -198,6 +203,27 @@ class AssessmentResultsScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
             ],
+            const SizedBox(height: AppSpacing.sm),
+
+            // Confirmation that the reflection was saved on this device.
+            Row(
+              children: [
+                Icon(
+                  Icons.check_circle_outline,
+                  size: 16,
+                  color: colorScheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    'Saved to your on-device wellbeing history.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: AppSpacing.sm),
 
             // Non-diagnostic disclaimer
