@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/burnout_assessment.dart';
 import '../theme/app_spacing.dart';
+import 'assessment_results_screen.dart';
 
 class _CheckQuestion {
   const _CheckQuestion({
@@ -54,7 +55,6 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
   ];
 
   int _currentIndex = 0;
-  bool _showSummary = false;
   late final List<int?> _answers = List<int?>.filled(_questions.length, null);
 
   void _selectAnswer(int optionIndex) {
@@ -68,7 +68,18 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
     if (_currentIndex < _questions.length - 1) {
       setState(() => _currentIndex++);
     } else {
-      setState(() => _showSummary = true);
+      final result = BurnoutAssessment.evaluate(_answers);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AssessmentResultsScreen(
+            result: result,
+            onRetake: () {
+              Navigator.of(context).pop();
+              _restart();
+            },
+          ),
+        ),
+      );
     }
   }
 
@@ -81,7 +92,6 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
   void _restart() {
     setState(() {
       _currentIndex = 0;
-      _showSummary = false;
       for (var i = 0; i < _answers.length; i++) {
         _answers[i] = null;
       }
@@ -95,7 +105,7 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
         title: const Text('Burnout Self-Check'),
       ),
       body: SafeArea(
-        child: _showSummary ? _buildSummary(context) : _buildQuestion(context),
+        child: _buildQuestion(context),
       ),
     );
   }
@@ -209,126 +219,6 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummary(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final result = BurnoutAssessment.evaluate(_answers);
-
-    final (icon, badgeBg, badgeFg) = switch (result.level) {
-      WellbeingSupportLevel.low => (
-          Icons.wb_sunny_outlined,
-          colorScheme.secondaryContainer,
-          colorScheme.onSecondaryContainer,
-        ),
-      WellbeingSupportLevel.moderate => (
-          Icons.spa_outlined,
-          colorScheme.primaryContainer,
-          colorScheme.onPrimaryContainer,
-        ),
-      WellbeingSupportLevel.elevated => (
-          Icons.volunteer_activism_outlined,
-          colorScheme.tertiaryContainer,
-          colorScheme.onTertiaryContainer,
-        ),
-    };
-
-    return Padding(
-      padding: AppSpacing.screenPadding,
-      child: Column(
-        children: [
-          const Spacer(),
-          Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: badgeBg,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            child: Icon(
-              icon,
-              size: 44,
-              color: badgeFg,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
-            decoration: BoxDecoration(
-              color: badgeBg,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Text(
-              '${result.label} · ${result.score}/${result.maxScore}',
-              style: theme.textTheme.labelLarge?.copyWith(color: badgeFg),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            result.headline,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            result.guidance,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 18,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      result.disclaimer,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const Spacer(),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Back to Dashboard'),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: _restart,
-              child: const Text('Retake Self-Check'),
-            ),
           ),
         ],
       ),
