@@ -10,11 +10,14 @@ abstract final class AppSpacing {
 
   static const double cardCorner = 20;
 
-  static const EdgeInsets screenPadding =
-      EdgeInsets.symmetric(horizontal: md, vertical: md);
+  static const EdgeInsets screenPadding = EdgeInsets.symmetric(
+    horizontal: md,
+    vertical: md,
+  );
 
   static final BorderRadius cardRadius = BorderRadius.circular(cardCorner);
 
-  static final ShapeBorder cardShape =
-      RoundedRectangleBorder(borderRadius: cardRadius);
+  static final ShapeBorder cardShape = RoundedRectangleBorder(
+    borderRadius: cardRadius,
+  );
 }

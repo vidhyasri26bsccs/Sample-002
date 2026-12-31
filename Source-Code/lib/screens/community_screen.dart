@@ -60,6 +60,27 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   String _selectedCategory = 'All';
 
+  /// Categories a newly created community post can be filed under.
+  static const List<String> _postCategories = [
+    'Daily Care',
+    'Self-Care',
+    'Respite Tips',
+    'Questions',
+  ];
+
+  String _newPostCategory = _postCategories.first;
+
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
+  String? _formError;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
   final List<_CommunityPost> _posts = [
     const _CommunityPost(
       author: 'Hannah M.',
@@ -67,8 +88,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       timeAgo: '2h ago',
       category: 'Daily Care',
       title: 'Gentle morning routines that actually reduce stress',
-      body:
-          'We started playing soft music and preparing breakfast items the night before. It has made mornings much calmer for both of us.',
+      body: 'We started playing soft music and preparing breakfast items the night before. It has made mornings much calmer for both of us.',
       likes: 18,
       replies: 6,
     ),
@@ -78,8 +98,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       timeAgo: '5h ago',
       category: 'Respite Tips',
       title: 'How I planned my first guilt-free afternoon break',
-      body:
-          'Leaving a simple one-page note with favorite snacks, medications, and comforting activities helped me relax while the relief aide stepped in.',
+      body: 'Leaving a simple one-page note with favorite snacks, medications, and comforting activities helped me relax while the relief aide stepped in.',
       likes: 24,
       replies: 9,
     ),
@@ -89,8 +108,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
       timeAgo: '1d ago',
       category: 'Questions',
       title: 'Any tips for encouraging afternoon hydration?',
-      body:
-          'My mom often refuses plain water in the afternoon. Herbal tea and sliced fruit have helped a little—what works for your family?',
+      body: 'My mom often refuses plain water in the afternoon. Herbal tea and sliced fruit have helped a little—what works for your family?',
       likes: 11,
       replies: 14,
     ),
@@ -100,12 +118,54 @@ class _CommunityScreenState extends State<CommunityScreen> {
       timeAgo: '2d ago',
       category: 'Self-Care',
       title: 'Five quiet minutes on the porch changed my evenings',
-      body:
-          'I stopped trying to find a full hour for myself and started taking just five minutes of fresh air after dinner. Small pauses really add up.',
+      body: 'I stopped trying to find a full hour for myself and started taking just five minutes of fresh air after dinner. Small pauses really add up.',
       likes: 31,
       replies: 5,
     ),
   ];
+
+  void _addPost() {
+    final title = _titleController.text.trim();
+    final description = _descriptionController.text.trim();
+
+    if (title.isEmpty) {
+      setState(() => _formError = 'Title is required.');
+      return;
+    }
+    if (title.length > 100) {
+      setState(() => _formError = 'Title must be 100 characters or fewer.');
+      return;
+    }
+    if (description.isEmpty) {
+      setState(() => _formError = 'Description is required.');
+      return;
+    }
+    if (description.length > 300) {
+      setState(
+        () => _formError = 'Description must be 300 characters or fewer.',
+      );
+      return;
+    }
+
+    setState(() {
+      _posts.insert(
+        0,
+        _CommunityPost(
+          author: 'You',
+          initials: 'YO',
+          timeAgo: 'just now',
+          category: _newPostCategory,
+          title: title,
+          body: description,
+          likes: 0,
+          replies: 0,
+        ),
+      );
+      _titleController.clear();
+      _descriptionController.clear();
+      _formError = null;
+    });
+  }
 
   void _toggleLike(_CommunityPost post) {
     final index = _posts.indexOf(post);
@@ -239,6 +299,79 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Create a post',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      TextField(
+                        controller: _titleController,
+                        decoration: const InputDecoration(
+                          labelText: 'Title',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      TextField(
+                        controller: _descriptionController,
+                        decoration: const InputDecoration(
+                          labelText: 'Description',
+                          border: OutlineInputBorder(),
+                        ),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      DropdownButton<String>(
+                        value: _newPostCategory,
+                        items: _postCategories
+                            .map(
+                              (category) => DropdownMenuItem(
+                                value: category,
+                                child: Text(category),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _newPostCategory = value);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      FilledButton(
+                        onPressed: _addPost,
+                        child: const Text('Add post'),
+                      ),
+                      if (_formError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xs),
+                          child: Text(
+                            _formError!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -300,10 +433,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
                                       ),
                                       Text(
                                         post.timeAgo,
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
                                       ),
                                     ],
                                   ),
