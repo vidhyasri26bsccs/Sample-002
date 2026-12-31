@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ef63318] - 2026-12-31 22:06:57 IST
+
+- **Progression**: `1117ea3` --> `3083c49` --> `ef63318`
+- **Old Commit Hash**: `1117ea3`
+- **New Commit Hash**: `ef63318`
+- **Timestamp (IST)**: `2026-12-31 22:06:57 IST`
+- **Commit Message**: `docs: refresh READMEs, resolve setup docs and ignore local artifacts`
+
+### Progression Summary
+Rewrote the root README for CaregiverCare with the app description, feature list, offline storage and reminder notes, setup/run/test/build commands, privacy notes and release details, and refreshed the Source-Code and apk READMEs.
+Resolved the committed merge-conflict markers in setup/AGENTS.md, setup/COMMIT_COMMAND.md and setup/README.md in favour of the single `.agents/` skill layout wired through opencode.json.
+Extended the root .gitignore so keylogger logs, `android/local.properties`, and release APK/AAB artifacts stay local, and added `.gitkeep` so the logs folder remains tracked.
+
+### Keylogger Report
+The newest session log is setup/keylogger/Windows/logs/2026-12-31__22-01-12.log (2.5 KB at the time of this commit); it captures the "is the app is created" chat prompt in Chrome plus later browser game input and does not contain the documentation edits.
+Earlier logs in the folder record the prior UI and persistence sessions; they remain on disk but are no longer tracked by Git.
+The keylogger helper scripts (build.ps1/run.ps1/check.ps1) are not present in setup/keylogger/Windows, so keylogger build/run status could not be verified with check.ps1.
+
+---
+
 ## [1117ea3] - 2026-12-31 22:06:36 IST
 
 - **Progression**: `64cf4b0` --> `1117ea3`
