@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/burnout_assessment.dart';
 import '../theme/app_spacing.dart';
 import 'assessment_results_screen.dart';
+import 'wellbeing_history_screen.dart';
 
 class _CheckQuestion {
   const _CheckQuestion({
@@ -103,6 +104,19 @@ class _BurnoutSelfCheckScreenState extends State<BurnoutSelfCheckScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Burnout Self-Check'),
+        actions: [
+          IconButton(
+            tooltip: 'Wellbeing History',
+            icon: const Icon(Icons.history_outlined),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const WellbeingHistoryScreen(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         child: _buildQuestion(context),
