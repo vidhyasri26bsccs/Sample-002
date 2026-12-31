@@ -1,11 +1,11 @@
 {
-    "name": "rainwater_calculator",
-    "short_name": "rainwater_calculator",
+    "name": "CaregiverCare",
+    "short_name": "CaregiverCare",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#2F7D7A",
+    "theme_color": "#2F7D7A",
+    "description": "CaregiverCare - care routines, medication and appointments in one calm place.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
