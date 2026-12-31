@@ -2,6 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_spacing.dart';
 
+class _PostComment {
+  const _PostComment({
+    required this.author,
+    required this.initials,
+    required this.timeAgo,
+    required this.message,
+  });
+
+  final String author;
+  final String initials;
+  final String timeAgo;
+  final String message;
+}
+
 class _CommunityPost {
   const _CommunityPost({
     required this.author,
@@ -13,6 +27,9 @@ class _CommunityPost {
     required this.likes,
     required this.replies,
     this.isLiked = false,
+    this.careCount = 3,
+    this.isCared = false,
+    this.comments = const [],
   });
 
   final String author;
@@ -24,8 +41,18 @@ class _CommunityPost {
   final int likes;
   final int replies;
   final bool isLiked;
+  final int careCount;
+  final bool isCared;
+  final List<_PostComment> comments;
 
-  _CommunityPost copyWith({int? likes, bool? isLiked}) {
+  _CommunityPost copyWith({
+    int? likes,
+    bool? isLiked,
+    int? careCount,
+    bool? isCared,
+    int? replies,
+    List<_PostComment>? comments,
+  }) {
     return _CommunityPost(
       author: author,
       initials: initials,
@@ -34,8 +61,11 @@ class _CommunityPost {
       title: title,
       body: body,
       likes: likes ?? this.likes,
-      replies: replies,
+      replies: replies ?? this.replies,
       isLiked: isLiked ?? this.isLiked,
+      careCount: careCount ?? this.careCount,
+      isCared: isCared ?? this.isCared,
+      comments: comments ?? this.comments,
     );
   }
 }
@@ -179,84 +209,230 @@ class _CommunityScreenState extends State<CommunityScreen> {
     });
   }
 
-  void _openPost(_CommunityPost post) {
+  void _toggleCare(int index) {
+    final post = _posts[index];
+    setState(() {
+      final nowCared = !post.isCared;
+      _posts[index] = post.copyWith(
+        isCared: nowCared,
+        careCount: nowCared ? post.careCount + 1 : post.careCount - 1,
+      );
+    });
+  }
+
+  void _openPost(_CommunityPost initialPost) {
+    final index = _posts.indexOf(initialPost);
+    if (index == -1) return;
+    final commentController = TextEditingController();
+
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (context) {
-        final theme = Theme.of(context);
-        final colorScheme = theme.colorScheme;
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final post = _posts[index];
+          final theme = Theme.of(context);
+          final colorScheme = theme.colorScheme;
 
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              AppSpacing.lg,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(post.category),
+          void submitComment() {
+            final text = commentController.text.trim();
+            if (text.isEmpty) return;
+            final updatedComments = [
+              ...post.comments,
+              _PostComment(
+                author: 'Alex',
+                initials: 'AL',
+                timeAgo: 'Just now',
+                message: text,
+              ),
+            ];
+            setState(() {
+              _posts[index] = post.copyWith(
+                comments: updatedComments,
+                replies: updatedComments.length,
+              );
+            });
+            setModalState(() {});
+            commentController.clear();
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                MediaQuery.of(context).viewInsets.bottom + AppSpacing.md,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.78,
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  post.title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '${post.author} · ${post.timeAgo}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  post.body,
-                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.favorite_outline,
-                      size: 18,
-                      color: colorScheme.onSurfaceVariant,
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Chip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(post.category),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              post.title,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              '${post.author} · ${post.timeAgo}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              post.body,
+                              style: theme.textTheme.bodyLarge
+                                  ?.copyWith(height: 1.5),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            Wrap(
+                              spacing: AppSpacing.sm,
+                              children: [
+                                FilterChip(
+                                  avatar: Icon(
+                                    post.isLiked
+                                        ? Icons.favorite
+                                        : Icons.favorite_outline,
+                                    size: 16,
+                                  ),
+                                  label: Text('Helpful (${post.likes})'),
+                                  selected: post.isLiked,
+                                  onSelected: (_) {
+                                    _toggleLike(post);
+                                    setModalState(() {});
+                                  },
+                                ),
+                                FilterChip(
+                                  avatar: Icon(
+                                    post.isCared
+                                        ? Icons.volunteer_activism
+                                        : Icons.volunteer_activism_outlined,
+                                    size: 16,
+                                  ),
+                                  label:
+                                      Text('Sending Care (${post.careCount})'),
+                                  selected: post.isCared,
+                                  onSelected: (_) {
+                                    _toggleCare(index);
+                                    setModalState(() {});
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            const Divider(),
+                            Text(
+                              'Comments (${post.comments.length})',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            if (post.comments.isEmpty)
+                              Text(
+                                'Be the first to leave a kind, supportive reply.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              )
+                            else
+                              for (final comment in post.comments) ...[
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 14,
+                                      backgroundColor:
+                                          colorScheme.secondaryContainer,
+                                      child: Text(
+                                        comment.initials,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          color:
+                                              colorScheme.onSecondaryContainer,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '${comment.author} · ${comment.timeAgo}',
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            comment.message,
+                                            style: theme.textTheme.bodyMedium,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                              ],
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text('${post.likes} helpful'),
-                    const SizedBox(width: AppSpacing.md),
-                    Icon(
-                      Icons.chat_bubble_outline,
-                      size: 18,
-                      color: colorScheme.onSurfaceVariant,
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: commentController,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: const InputDecoration(
+                              hintText: 'Write a supportive reply...',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            onSubmitted: (_) => submitComment(),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        IconButton.filled(
+                          tooltip: 'Send reply',
+                          onPressed: submitComment,
+                          icon: const Icon(Icons.send_rounded),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text('${post.replies} replies'),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.md),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      ),
+    ).whenComplete(commentController.dispose);
   }
 
   @override
