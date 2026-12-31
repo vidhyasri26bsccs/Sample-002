@@ -4,6 +4,24 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d203168] - 2026-12-31 22:10:04 IST
+
+- **Progression**: `ef63318` --> `a1535c9` --> `d203168`
+- **Old Commit Hash**: `ef63318`
+- **New Commit Hash**: `d203168`
+- **Timestamp (IST)**: `2026-12-31 22:10:04 IST`
+- **Commit Message**: `docs(readme): correct launcher icon note and ignore Kotlin cache`
+
+### Progression Summary
+Removed the non-existent `assets/icon.png` entry from the README project tree and added a short Launcher Icon section explaining how to supply one and run `flutter_launcher_icons`.
+Added `/.kotlin` to `Source-Code/android/.gitignore` so the Gradle Kotlin cache no longer shows up as untracked build output.
+
+### Keylogger Report
+The newest session log remains setup/keylogger/Windows/logs/2026-12-31__22-01-12.log; it still contains only the "is the app is created" prompt and later Chrome activity, not these documentation edits.
+Older logs are retained locally with the folder kept by `.gitkeep`; keylogger helper scripts are still absent from setup/keylogger/Windows.
+
+---
+
 ## [ef63318] - 2026-12-31 22:06:57 IST
 
 - **Progression**: `1117ea3` --> `3083c49` --> `ef63318`
